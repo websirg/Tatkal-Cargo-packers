@@ -114,9 +114,7 @@ textarea {
 }
 
 .topbar-socials {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
+  display: none !important;
 }
 
 .topbar-socials a {
@@ -1512,9 +1510,7 @@ textarea {
 }
 
 .social-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
+  display: none !important;
 }
 
 .social-btn {

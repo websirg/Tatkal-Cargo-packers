@@ -7,7 +7,7 @@ const BUSINESS = {
   proprietor: 'Mr. Kapoor Chandra Sahu',
   phoneDisplay: '+91 99303 62425',
   phoneRaw: '919930362425',
-  email: 'tatkalcargopackersmovers@gmail.com',
+  email: 'tatkalcargopakersmovers@gmail.com',
   address: 'Kamothe, Juhi Gaon, Hanuman Mandir, Gala No. 4, Near Mansarovar Railway Station',
 };
 

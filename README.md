@@ -6,7 +6,7 @@ Official responsive multi-page website for **Tatkal Cargo Packers & Movers** —
 - **Company:** Tatkal Cargo Packers & Movers
 - **Proprietor:** Mr. Kapoor Chandra Sahu
 - **Phone / WhatsApp:** +91 99303 62425 (`9930362425`)
-- **Email:** tatkalcargopackersmovers@gmail.com
+- **Email:** tatkalcargopakersmovers@gmail.com
 - **Head Office:** Kamothe, Juhi Gaon, Hanuman Mandir, Gala No. 4, Near Mansarovar Railway Station, Navi Mumbai
 - **Privacy & Policies URL:** `https://www.tatkalcargopackersandmovers.in/privacy-policies`
 
