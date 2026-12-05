@@ -101,6 +101,7 @@ const VIDEO_REELS = [
 document.addEventListener('DOMContentLoaded', () => {
   initStickyHeader();
   initMobileDrawer();
+  initFloatingActionsAndPopup();
   initQuoteForms();
   renderHomePreviews();
   renderGallery('all');
@@ -138,9 +139,12 @@ function initMobileDrawer() {
   drawer.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => setOpen(false)));
 }
 
-function initQuoteForms() {
-  // Handle Hero Request Quote Form and Contact/Services Quote Forms cleanly (zero budget numbers)
-  document.querySelectorAll('.tatkal-quote-form').forEach((form) => {
+function initQuoteForms(root = document) {
+  // Handle Hero, Contact/Services, and Floating Popup Request Quote Forms (zero budget numbers)
+  root.querySelectorAll('.tatkal-quote-form').forEach((form) => {
+    if (form.dataset.boundQuote === '1') return;
+    form.dataset.boundQuote = '1';
+
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = form.querySelector('[name="name"]')?.value.trim() || 'Customer';
@@ -167,6 +171,8 @@ function initQuoteForms() {
         toast.textContent = `Thank you, ${name}! Opening WhatsApp to send your free quotation request to Mr. Kapoor Chandra Sahu.`;
         toast.classList.add('is-visible');
       }
+
+      document.dispatchEvent(new CustomEvent('tatkal:quoteSubmitted', { detail: { form } }));
 
       const waUrl = `https://wa.me/${BUSINESS.phoneRaw}?text=${encodeURIComponent(msg)}`;
       window.open(waUrl, '_blank', 'noopener');
@@ -456,4 +462,237 @@ function initFaqAccordion() {
       if (!wasOpen) item.classList.add('is-open');
     });
   });
+}
+
+function initFloatingActionsAndPopup() {
+  const POPUP_FIRST_DELAY_MS = 30000;
+  const POPUP_REOPEN_DELAY_MS = 60000;
+  const POPUP_NEXT_AT_KEY = 'tatkal_quote_popup_next_at';
+  const POPUP_SUBMITTED_KEY = 'tatkal_quote_popup_submitted';
+
+  const getSessionValue = (key) => {
+    try {
+      return window.sessionStorage.getItem(key);
+    } catch (_) {
+      return null;
+    }
+  };
+  const setSessionValue = (key, value) => {
+    try {
+      window.sessionStorage.setItem(key, String(value));
+    } catch (_) {}
+  };
+  const removeSessionValue = (key) => {
+    try {
+      window.sessionStorage.removeItem(key);
+    } catch (_) {}
+  };
+
+  const whatsappUrl = `https://wa.me/${BUSINESS.phoneRaw}?text=${encodeURIComponent(
+    `Hello ${BUSINESS.name}, I need a shifting quote.`
+  )}`;
+
+  // Avoid duplicate injection if re-initialized
+  if (!document.getElementById('floating-actions')) {
+    const floatWrap = document.createElement('div');
+    floatWrap.id = 'floating-actions';
+    floatWrap.className = 'floating-actions';
+    floatWrap.setAttribute('aria-label', 'Quick contact floating buttons');
+    floatWrap.innerHTML = `
+      <button type="button" id="floating-quote-btn" class="float-btn float-quote" aria-label="Request a Free Quote" title="Request a Free Quote">
+        <span class="float-tooltip">Get Free Quote</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="13" y2="17"/>
+        </svg>
+      </button>
+      <a href="tel:+${BUSINESS.phoneRaw}" class="float-btn float-call" aria-label="Call ${BUSINESS.phoneDisplay}" title="Call ${BUSINESS.phoneDisplay}">
+        <span class="float-tooltip">Call ${BUSINESS.phoneDisplay}</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/>
+        </svg>
+      </a>
+      <a href="${whatsappUrl}" target="_blank" rel="noopener noreferrer" class="float-btn float-whatsapp" aria-label="Chat on WhatsApp" title="WhatsApp ${BUSINESS.phoneDisplay}">
+        <span class="float-tooltip">WhatsApp Chat</span>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.52 3.48A11.86 11.86 0 0 0 12.06 0C5.46 0 .1 5.36.1 11.96c0 2.11.55 4.16 1.6 5.98L0 24l6.23-1.63a11.9 11.9 0 0 0 5.83 1.49h.01c6.6 0 11.96-5.36 11.96-11.96 0-3.2-1.25-6.2-3.51-8.42zM12.07 21.84h-.01a9.89 9.89 0 0 1-5.04-1.38l-.36-.22-3.7.97.99-3.61-.24-.37a9.89 9.89 0 0 1-1.52-5.27c0-5.47 4.45-9.92 9.93-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.01c0 5.47-4.45 9.92-9.96 9.88zm5.44-7.43c-.3-.15-1.76-.87-2.04-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48 0 1.46 1.06 2.88 1.21 3.08.15.2 2.09 3.19 5.06 4.47.71.3 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.69.25-1.29.17-1.41-.07-.12-.27-.2-.57-.35z"/>
+        </svg>
+      </a>
+    `;
+    document.body.appendChild(floatWrap);
+  }
+
+  let popupModal = document.getElementById('tatkal-popup-modal');
+  if (!popupModal) {
+    popupModal = document.createElement('div');
+    popupModal.id = 'tatkal-popup-modal';
+    popupModal.className = 'quote-popup-backdrop';
+    popupModal.setAttribute('role', 'dialog');
+    popupModal.setAttribute('aria-modal', 'true');
+    popupModal.setAttribute('aria-labelledby', 'popup-quote-title');
+    popupModal.setAttribute('aria-hidden', 'true');
+    popupModal.innerHTML = `
+      <div class="quote-popup-dialog">
+        <button type="button" id="popup-close-btn" class="popup-close-btn" aria-label="Close quote form">&times;</button>
+        <span class="popup-badge">Instant Moving Estimate</span>
+        <div class="quote-card-header">
+          <div class="quote-card-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="1" y="3" width="15" height="13" rx="2"/>
+              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+              <circle cx="5.5" cy="18.5" r="2.5"/>
+              <circle cx="18.5" cy="18.5" r="2.5"/>
+            </svg>
+          </div>
+          <div>
+            <h2 id="popup-quote-title">Request a Free Quote</h2>
+            <p>Tell us your shifting requirements</p>
+          </div>
+        </div>
+
+        <form id="tatkal-popup-form" class="tatkal-quote-form quote-form-fields">
+          <div class="icon-input">
+            <span class="field-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+            <input type="text" name="name" required placeholder="Full Name" aria-label="Full Name" />
+          </div>
+
+          <div class="icon-input">
+            <span class="field-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></span>
+            <input type="tel" name="phone" required placeholder="Mobile Number" aria-label="Mobile Number" />
+          </div>
+
+          <div class="popup-row-2">
+            <div class="icon-input">
+              <span class="field-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <input type="text" name="from" required placeholder="Moving From" aria-label="Moving From" />
+            </div>
+
+            <div class="icon-input">
+              <span class="field-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <input type="text" name="to" required placeholder="Moving To" aria-label="Moving To" />
+            </div>
+          </div>
+
+          <div class="icon-input">
+            <span class="field-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></span>
+            <select name="service" aria-label="Select Moving Service">
+              <option value="Home Shifting">Home Shifting</option>
+              <option value="Office Relocation">Office Relocation</option>
+              <option value="Car Transport">Car Transport</option>
+              <option value="Bike Transport">Bike / Scooty Transport</option>
+              <option value="Packing & Unpacking">Packing &amp; Unpacking</option>
+              <option value="Cargo & Wooden Crating">Cargo &amp; Wooden Crating</option>
+              <option value="Warehouse & Storage">Warehouse &amp; Storage</option>
+            </select>
+          </div>
+
+          <div class="icon-input">
+            <span class="field-ico"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+            <input type="date" name="date" aria-label="Preferred Shifting Date" />
+          </div>
+
+          <div class="quote-submit-msg"></div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-top:0.15rem;">
+            Request Quotation →
+          </button>
+        </form>
+
+        <div class="popup-quick-footer">
+          <span>Prefer direct contact?</span>
+          <span class="popup-quick-links">
+            <a class="popup-call-link" href="tel:+${BUSINESS.phoneRaw}">Call ${BUSINESS.phoneDisplay}</a>
+            <span>•</span>
+            <a class="popup-wa-link" href="${whatsappUrl}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          </span>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(popupModal);
+  }
+
+  let popupTimerId = null;
+
+  const clearPopupTimer = () => {
+    if (popupTimerId !== null) {
+      clearTimeout(popupTimerId);
+      popupTimerId = null;
+    }
+  };
+
+  const hasOtherOverlayOpen = () =>
+    Boolean(
+      document.getElementById('lightbox-modal')?.classList.contains('is-open') ||
+        document.getElementById('mobile-drawer')?.classList.contains('is-open')
+    );
+
+  const openPopup = () => {
+    clearPopupTimer();
+    if (popupModal.classList.contains('is-open')) return;
+    if (hasOtherOverlayOpen()) {
+      popupTimerId = setTimeout(openPopup, 2000);
+      return;
+    }
+    popupModal.classList.add('is-open');
+    popupModal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    const nameInput = popupModal.querySelector('input[name="name"]');
+    if (nameInput) setTimeout(() => nameInput.focus(), 120);
+  };
+
+  const schedulePopupAfter = (delayMs) => {
+    clearPopupTimer();
+    if (getSessionValue(POPUP_SUBMITTED_KEY) === '1') return;
+    const nextAt = Date.now() + delayMs;
+    setSessionValue(POPUP_NEXT_AT_KEY, nextAt);
+    popupTimerId = setTimeout(openPopup, delayMs);
+  };
+
+  const closePopup = (skipReschedule = false) => {
+    if (!popupModal.classList.contains('is-open')) return;
+    popupModal.classList.remove('is-open');
+    popupModal.setAttribute('aria-hidden', 'true');
+    if (!hasOtherOverlayOpen()) {
+      document.body.style.overflow = '';
+    }
+    if (!skipReschedule && getSessionValue(POPUP_SUBMITTED_KEY) !== '1') {
+      schedulePopupAfter(POPUP_REOPEN_DELAY_MS);
+    }
+  };
+
+  document.getElementById('floating-quote-btn')?.addEventListener('click', openPopup);
+  document.getElementById('popup-close-btn')?.addEventListener('click', () => closePopup(false));
+
+  popupModal.addEventListener('click', (e) => {
+    if (e.target === popupModal) closePopup(false);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && popupModal.classList.contains('is-open')) {
+      closePopup(false);
+    }
+  });
+
+  document.addEventListener('tatkal:quoteSubmitted', () => {
+    setSessionValue(POPUP_SUBMITTED_KEY, '1');
+    removeSessionValue(POPUP_NEXT_AT_KEY);
+    clearPopupTimer();
+    if (popupModal.classList.contains('is-open')) {
+      setTimeout(() => closePopup(true), 2200);
+    }
+  });
+
+  // First visit: open automatically after 30s; if previously closed in session, resume 60s countdown
+  if (getSessionValue(POPUP_SUBMITTED_KEY) !== '1') {
+    const storedNextAt = Number(getSessionValue(POPUP_NEXT_AT_KEY) || 0);
+    if (storedNextAt > 0) {
+      const remaining = Math.max(0, storedNextAt - Date.now());
+      clearPopupTimer();
+      popupTimerId = setTimeout(openPopup, remaining);
+    } else {
+      schedulePopupAfter(POPUP_FIRST_DELAY_MS);
+    }
+  }
 }
